@@ -26,6 +26,10 @@
     ]
   },
 
+  // Espace KV : dédoublonnage des flux + cache de /api/home.
+  // Sans « id », Wrangler le crée automatiquement au premier déploiement.
+  "kv_namespaces": [{ "binding": "CACHE" }],
+
   // Valeurs PUBLIQUES (la clé publishable est faite pour être exposée).
   // La clé secrète SUPABASE_SERVICE_ROLE_KEY se définit comme secret Cloudflare, jamais ici.
   "vars": {
