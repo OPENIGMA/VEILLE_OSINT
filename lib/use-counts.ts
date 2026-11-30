@@ -19,9 +19,11 @@ export interface Counts {
   loading: boolean;
 }
 
-export function useCounts(): Counts {
+/** `enabled` = false : ne fait aucune requête (l'accueil utilise alors l'instantané du Worker). */
+export function useCounts(enabled = true): Counts {
   const [state, setState] = useState<Counts>({ articles: null, datasets: null, threats: null, critical: null, loading: true });
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
     (async () => {
@@ -42,6 +44,6 @@ export function useCounts(): Counts {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
   return state;
 }

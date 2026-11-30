@@ -1,13 +1,36 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "veille-osint",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-26",
   // Active l'URL publique https://veille-osint.<sous-domaine>.workers.dev
   "workers_dev": true,
   "preview_urls": true,
-  // Site statique issu de `next build` (output: 'export')
+
+  // Site statique issu de `next build` (output: 'export'). Le Worker n'est appelé
+  // que pour /api/* ; tout le reste est servi directement (gratuit, sans limite).
   "assets": {
     "directory": "./out",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Tâches planifiées (plan gratuit : 5 maximum). Doivent correspondre à worker/index.ts.
+  "triggers": {
+    "crons": [
+      "*/2 * * * *",    // flux RSS / Atom
+      "2-59/5 * * * *", // jeux de données data.gouv.fr
+      "4-59/10 * * * *",// instantané de la page d'accueil
+      "30 3 * * 1"      // purge hebdomadaire (lundi 03:30 UTC)
+    ]
+  },
+
+  // Valeurs PUBLIQUES (la clé publishable est faite pour être exposée).
+  // La clé secrète SUPABASE_SERVICE_ROLE_KEY se définit comme secret Cloudflare, jamais ici.
+  "vars": {
+    "SUPABASE_URL": "https://wuesfrzxjhdwuudxivfh.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_5OCn372IREoqaJxu3ars4g_rWzMrM0P",
+    "INGEST_SOURCES_PER_RUN": "2"
   }
 }

@@ -14,18 +14,29 @@ import { friendlyError, searchContent } from '@/lib/api';
 import { neonTone } from '@/lib/neon';
 import { cn } from '@/lib/utils';
 import { useCounts } from '@/lib/use-counts';
+import { useHomeSnapshot } from '@/lib/use-home';
 import { useThemes } from '@/lib/use-reference';
 import type { SearchHit } from '@/lib/types';
 
 export default function HomePage() {
   const router = useRouter();
   const [q, setQ] = useState('');
-  const counts = useCounts();
+  const snap = useHomeSnapshot();
+  // Le Worker sert un instantané en cache ; s'il est absent ou en panne, on interroge Supabase directement
+  const fallback = snap === 'unavailable';
+  const direct = useCounts(fallback);
+  const counts =
+    snap && snap !== 'unavailable'
+      ? { articles: snap.counts.articles, datasets: snap.counts.datasets, threats: snap.counts.threats, loading: false }
+      : { articles: direct.articles, datasets: direct.datasets, threats: direct.threats, loading: direct.loading };
   const { themes } = useThemes();
-  const [latest, setLatest] = useState<SearchHit[] | null>(null);
+  const [directLatest, setLatest] = useState<SearchHit[] | null>(null);
   const [latestError, setLatestError] = useState('');
+  const latest: Array<{ id: string | number; url: string; title: string; published_at: string | null }> | null =
+    snap && snap !== 'unavailable' ? snap.latest_threats : directLatest;
 
   useEffect(() => {
+    if (!fallback) return;
     let active = true;
     searchContent({ kinds: ['threat'], sort: 'date', limit: 5 })
       .then((rows) => active && setLatest(rows))
@@ -33,7 +44,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fallback]);
 
   const groups = Array.from(new Set(themes.map((t) => t.group_name)));
 
@@ -118,7 +129,7 @@ export default function HomePage() {
           )}
           {latest && latest.length === 0 && (
             <CyberCard tone="amber" className="text-sm text-cyber-muted">
-              Aucune alerte pour le moment. La collecte CERT-FR / ANSSI démarre à l’étape 5.
+              Aucune alerte pour le moment. Les premières apparaîtront dès que la collecte aura relevé les sources cyber (CERT-FR).
             </CyberCard>
           )}
           {latest && latest.length > 0 && (

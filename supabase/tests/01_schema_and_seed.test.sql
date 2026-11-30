@@ -8,8 +8,8 @@ select test.assert(
      and tablename in ('profiles','articles_rss','datasets_datagouv','searches','alerts',
                        'favorites','territories','sources_rss','threats')) = 9,
   'les 9 tables du cahier des charges existent');
-select test.assert((select count(*) from pg_tables where schemaname = 'public') = 11,
-  '11 tables au total (9 + themes + source_fetch_state)');
+select test.assert((select count(*) from pg_tables where schemaname = 'public') = 13,
+  '13 tables au total (9 + themes + source_fetch_state + ingest_state + theme_keywords)');
 
 -- RLS sur TOUTES les tables
 select test.assert(

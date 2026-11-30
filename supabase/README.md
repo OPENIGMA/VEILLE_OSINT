@@ -81,3 +81,11 @@ Le plan gratuit offre 500 Mo, dont environ 50 Mo occupés par les schémas inter
 | mot présent dans 97 % des articles (cas extrême) | ≈ 200 à 300 ms |
 
 Sur le plan gratuit, le processeur est partagé : compter 2 à 3 fois plus.
+
+## Migration 8 — collecte automatique (étape 5)
+
+`20261129100000_ingestion.sql` ajoute : `ingest_state` (curseurs), `theme_keywords` (212 mots-clés → thèmes),
+`claim_due_sources` / `report_fetch_results` (bail et reprise sur erreur des flux), `ingest_feed_items`
+(routage articles / menaces, étiquetage thèmes et territoires), `ingest_datagouv`, `home_snapshot`.
+Tests : `tests/06_ingestion.test.sql`. Sources de départ : `seed/sources_starter.sql` (adresses à vérifier au premier passage).
+Voir `worker/README.md` pour le Worker qui les appelle.

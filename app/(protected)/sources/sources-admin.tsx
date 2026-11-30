@@ -10,7 +10,15 @@ import { inputCls } from '@/components/search-filters';
 import { friendlyError } from '@/lib/api';
 import { getSupabase } from '@/lib/supabase/client';
 import { useThemes } from '@/lib/use-reference';
+import { formatDate } from '@/components/result-card';
 import type { SourceRss } from '@/lib/types';
+
+interface FetchState {
+  source_id: string;
+  last_success_at: string | null;
+  last_error: string | null;
+  consecutive_errors: number;
+}
 
 const KINDS = ['presse', 'cyber', 'institutionnel', 'economie', 'geopolitique', 'officiel'];
 const SCOPES = ['nationale', 'regionale', 'departementale', 'locale', 'specialisee'];
@@ -24,6 +32,7 @@ export function SourcesAdmin() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState(EMPTY);
+  const [states, setStates] = useState<Record<string, FetchState>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,6 +45,9 @@ export function SourcesAdmin() {
       setError('');
       setRows((data as SourceRss[]) ?? []);
     }
+    // État de collecte (lisible par les admins seulement) : un échec n'empêche pas d'afficher la liste
+    const st = await getSupabase().from('source_fetch_state').select('source_id,last_success_at,last_error,consecutive_errors');
+    if (!st.error) setStates(Object.fromEntries(((st.data as FetchState[]) ?? []).map((r) => [r.source_id, r])));
     setLoading(false);
   }, []);
   useEffect(() => {
@@ -45,7 +57,7 @@ export function SourcesAdmin() {
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    // Seules les adresses http(s) publiques sont acceptées ; le Worker revalidera (étape 5)
+    // Seules les adresses https sont acceptées ici ; le Worker revalide chaque adresse avant de la relever
     if (!/^https:\/\//i.test(form.feed_url.trim())) {
       setMsg({ ok: false, text: 'L’adresse du flux doit commencer par https://' });
       return;
@@ -85,7 +97,7 @@ export function SourcesAdmin() {
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="font-mono text-3xl font-bold text-cyber-lime">Sources RSS</h1>
-        <p className="max-w-3xl text-cyber-muted">Flux collectés automatiquement par le Worker (étape 5). Réservé aux administrateurs.</p>
+        <p className="max-w-3xl text-cyber-muted">Flux collectés automatiquement par le Worker Cloudflare (toutes les 2 minutes, selon l’intervalle de chaque source). Réservé aux administrateurs.</p>
       </header>
 
       <section aria-labelledby="h-add" className="space-y-3">
@@ -152,6 +164,7 @@ export function SourcesAdmin() {
                     <Tag tone={s.is_active ? 'lime' : 'amber'}>{s.is_active ? 'Active' : 'Désactivée'}</Tag>
                   </div>
                   <p className="break-all font-mono text-xs text-cyber-muted">{s.feed_url}</p>
+                  <FetchStatus state={states[s.id]} />
                   <div className="flex flex-wrap gap-2">
                     <NeonButton size="sm" variant="outline" tone="lime" onClick={() => void toggle(s)}>
                       {s.is_active ? 'Désactiver' : 'Activer'}
@@ -168,5 +181,23 @@ export function SourcesAdmin() {
         </ListState>
       </section>
     </div>
+  );
+}
+
+function FetchStatus({ state }: { state?: FetchState }) {
+  if (!state) return null;
+  if (state.consecutive_errors > 0) {
+    return (
+      <p role="status" className="text-sm text-cyber-amber">
+        {state.consecutive_errors} échec{state.consecutive_errors > 1 ? 's' : ''} de suite
+        {state.last_error ? ` — ${state.last_error}` : ''}
+        {state.last_success_at ? ` (dernière réussite : ${formatDate(state.last_success_at)})` : ' (jamais relevée avec succès)'}
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm text-cyber-muted">
+      {state.last_success_at ? `Dernière relève réussie : ${formatDate(state.last_success_at)}` : 'Pas encore relevée.'}
+    </p>
   );
 }
