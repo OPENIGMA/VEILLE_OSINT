@@ -20,8 +20,8 @@
   "triggers": {
     "crons": [
       "*/2 * * * *",    // flux RSS / Atom
-      "2-59/5 * * * *", // jeux de données data.gouv.fr
-      "4-59/10 * * * *",// instantané de la page d'accueil
+      "*/5 * * * *",    // jeux de données data.gouv.fr
+      "*/10 * * * *",   // instantané de la page d'accueil
       "30 3 * * 1"      // purge hebdomadaire (lundi 03:30 UTC)
     ]
   },

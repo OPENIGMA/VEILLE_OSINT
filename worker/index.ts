@@ -10,8 +10,8 @@ import type { Env, ExecutionContextLike, ScheduledEventLike } from './types.ts';
 
 // Doivent correspondre exactement à triggers.crons de wrangler.jsonc
 export const CRON_FEEDS = '*/2 * * * *';
-export const CRON_DATAGOUV = '2-59/5 * * * *';
-export const CRON_HOME = '4-59/10 * * * *';
+export const CRON_DATAGOUV = '*/5 * * * *';
+export const CRON_HOME = '*/10 * * * *';
 export const CRON_PURGE = '30 3 * * 1';
 
 async function purge(env: Env): Promise<unknown> {

@@ -5,8 +5,8 @@ Un seul Worker Cloudflare (plan gratuit) fait deux choses :
 | Déclencheur | Fréquence (UTC) | Rôle |
 |---|---|---|
 | Cron `*/2 * * * *` | toutes les 2 min | relève 2 flux RSS/Atom dus (`claim_due_sources` → téléchargement → `ingest_feed_items` → `report_fetch_results`) |
-| Cron `2-59/5 * * * *` | toutes les 5 min | data.gouv.fr : 1 tâche (région, département ou requête), 3 pages au plus |
-| Cron `4-59/10 * * * *` | toutes les 10 min | recalcule l'instantané d'accueil et le met en cache (KV) |
+| Cron `*/5 * * * *` | toutes les 5 min | data.gouv.fr : 1 tâche (région, département ou requête), 3 pages au plus |
+| Cron `*/10 * * * *` | toutes les 10 min | recalcule l'instantané d'accueil et le met en cache (KV) |
 | Cron `30 3 * * 1` | lundi 03:30 | purge (`purge_old_content`, rétention 12 mois articles / 24 mois menaces) |
 | HTTP `GET /api/home` | à la demande | compteurs + dernières alertes, servis depuis KV (repli : Supabase) |
 
