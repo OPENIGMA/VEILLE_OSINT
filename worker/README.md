@@ -9,6 +9,9 @@ Un seul Worker Cloudflare (plan gratuit) fait deux choses :
 | Cron `*/10 * * * *` | toutes les 10 min | recalcule l'instantané d'accueil et le met en cache (KV) |
 | Cron `30 3 * * 1` | lundi 03:30 | purge (`purge_old_content`, rétention 12 mois articles / 24 mois menaces) |
 | HTTP `GET /api/home` | à la demande | compteurs + dernières alertes, servis depuis KV (repli : Supabase) |
+| HTTP `GET /api/datagouv/search` | à la demande | recherche en direct dans TOUT le catalogue data.gouv.fr (rien n'est copié en base) |
+| HTTP `GET /api/datagouv/dataset?id=` | à la demande | fiche d'un jeu de données + liste de ses fichiers |
+| HTTP `GET /api/datagouv/preview?rid=` | à la demande | aperçu des lignes d'un CSV/XLSX (API tabulaire de data.gouv.fr) |
 
 Le site statique (`out/`) est servi directement par Cloudflare : seul `/api/*` réveille le Worker
 (`assets.run_worker_first` dans `wrangler.jsonc`).
@@ -25,6 +28,18 @@ Le site statique (`out/`) est servi directement par Cloudflare : seul `/api/*` r
 
 Le temps processeur réel chez Cloudflare ne se mesure qu'en production : en cas de message
 « Exceeded CPU » dans les journaux, mettre `INGEST_SOURCES_PER_RUN` à `1` (variable dans `wrangler.jsonc`).
+
+## data.gouv.fr : deux niveaux
+
+1. **Index local** (cron) : jeux de données de vos territoires et thèmes, dans la base : filtrables par territoire/thème.
+2. **Catalogue complet en direct** (`/api/datagouv/*`) : le Worker relaie l'API publique de data.gouv.fr
+   (≈ 70 000 jeux de données) sans rien stocker. Le visiteur ne fournit jamais d'URL : seuls `q`, `page`, `format`, `sort`,
+   un identifiant de jeu (`[A-Za-z0-9_-]{1,100}`) ou de fichier (UUID) sont acceptés ; les hôtes sont fixes
+   (`www.data.gouv.fr`, `tabular-api.data.gouv.fr`). Réponses gardées 5 min en mémoire et par le navigateur (`Cache-Control`).
+   Le cache de Cloudflare (Cache API) n'est pas utilisé : il ne fonctionne pas sur `*.workers.dev`.
+
+L'aperçu s'appuie sur l'API tabulaire (CSV ≤ 100 Mo, XLSX ≤ 12,5 Mo, 50 lignes max par page). Pour les autres formats
+et les fichiers trop gros : téléchargement direct.
 
 ## Garde-fous
 
@@ -71,7 +86,7 @@ from ingest_state where key = 'datagouv';
 ## Tests
 
 ```bash
-npm run test:worker   # 25 tests : analyseur, garde-fous, jobs, HTTP, cron
+npm run test:worker   # 32 tests : analyseur, garde-fous, jobs, HTTP, cron
 npm run test:sql      # base : 400 vérifications (schéma, RLS, ingestion, purge)
 npm run typecheck     # site + Worker
 npm run worker:dry-run

@@ -73,7 +73,7 @@ const VARIANTS: Record<WorkspaceVariant, VariantConfig> = {
 
 type Status = 'loading' | 'error' | 'done';
 
-export function SearchWorkspace({ variant }: { variant: WorkspaceVariant }) {
+export function SearchWorkspace({ variant, hideHeader = false }: { variant: WorkspaceVariant; hideHeader?: boolean }) {
   const cfg = VARIANTS[variant];
   const router = useRouter();
   const pathname = usePathname() ?? '/';
@@ -183,10 +183,12 @@ export function SearchWorkspace({ variant }: { variant: WorkspaceVariant }) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="font-mono text-3xl font-bold text-cyber-cyan">{cfg.title}</h1>
-        <p className="max-w-3xl text-cyber-muted">{cfg.intro}</p>
-      </header>
+      {!hideHeader && (
+        <header className="space-y-1">
+          <h1 className="font-mono text-3xl font-bold text-cyber-cyan">{cfg.title}</h1>
+          <p className="max-w-3xl text-cyber-muted">{cfg.intro}</p>
+        </header>
+      )}
 
       <form onSubmit={submit} className="space-y-4" role="search" aria-label={cfg.title}>
         <SearchBar value={draft.q ?? ''} onChange={(q) => patch({ q })} placeholder={cfg.placeholder} />

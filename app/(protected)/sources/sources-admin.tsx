@@ -23,7 +23,65 @@ interface FetchState {
 const KINDS = ['presse', 'cyber', 'institutionnel', 'economie', 'geopolitique', 'officiel'];
 const SCOPES = ['nationale', 'regionale', 'departementale', 'locale', 'specialisee'];
 
-const EMPTY = { name: '', feed_url: '', site_url: '', kind: 'presse', scope: 'nationale', fetch_interval_minutes: 60, themes: [] as string[] };
+interface TerritoryChoice {
+  id: string;
+  name: string;
+  type: 'zds' | 'reg' | 'dep';
+}
+
+/** Zones de défense, régions et départements proposés pour rattacher une source à un territoire. */
+function useTerritoryChoices(): TerritoryChoice[] {
+  const [rows, setRows] = useState<TerritoryChoice[]>([]);
+  useEffect(() => {
+    let active = true;
+    getSupabase()
+      .from('territories')
+      .select('id,name,type')
+      .in('type', ['zds', 'reg', 'dep'])
+      .order('name')
+      .then(({ data }) => active && setRows((data as TerritoryChoice[]) ?? []));
+    return () => {
+      active = false;
+    };
+  }, []);
+  return rows;
+}
+
+export interface ParsedLine {
+  name: string;
+  feed_url: string;
+}
+
+/** « Nom | https://… » ou simplement « https://… » (une ligne par flux). Retourne aussi les lignes refusées. */
+export function parseBulk(text: string): { ok: ParsedLine[]; rejected: string[] } {
+  const ok: ParsedLine[] = [];
+  const rejected: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const bar = line.lastIndexOf('|');
+    const urlPart = (bar === -1 ? line : line.slice(bar + 1)).trim();
+    let u: URL;
+    try {
+      u = new URL(urlPart);
+    } catch {
+      rejected.push(line);
+      continue;
+    }
+    if (u.protocol !== 'https:' || u.username || u.password || urlPart.length > 2000) {
+      rejected.push(line);
+      continue;
+    }
+    if (seen.has(u.toString())) continue;
+    seen.add(u.toString());
+    const name = (bar === -1 ? u.hostname.replace(/^www\./, '') : line.slice(0, bar).trim()).slice(0, 120);
+    ok.push({ name: name.length >= 2 ? name : u.hostname, feed_url: u.toString() });
+  }
+  return { ok, rejected };
+}
+
+const EMPTY = { name: '', feed_url: '', site_url: '', kind: 'presse', scope: 'nationale', fetch_interval_minutes: 60, themes: [] as string[], territory: '' };
 
 export function SourcesAdmin() {
   const { themes } = useThemes();
@@ -33,6 +91,10 @@ export function SourcesAdmin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [states, setStates] = useState<Record<string, FetchState>>({});
+  const territories = useTerritoryChoices();
+  const [bulk, setBulk] = useState({ text: '', kind: 'presse', scope: 'nationale', territory: '', interval: 60 });
+  const [bulkMsg, setBulkMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +132,7 @@ export function SourcesAdmin() {
       scope: form.scope,
       fetch_interval_minutes: form.fetch_interval_minutes,
       themes: form.themes,
+      territory_ids: form.territory ? [form.territory] : [],
     });
     if (err) setMsg({ ok: false, text: /duplicate|unique/i.test(err.message) ? 'Ce flux existe déjà.' : 'Ajout impossible : vérifiez les champs.' });
     else {
@@ -77,6 +140,47 @@ export function SourcesAdmin() {
       setForm(EMPTY);
       void load();
     }
+  };
+
+  const importBulk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBulkMsg(null);
+    const { ok, rejected } = parseBulk(bulk.text);
+    if (ok.length === 0) {
+      setBulkMsg({ ok: false, text: 'Aucune adresse https valide trouvée.' });
+      return;
+    }
+    if (ok.length > 200) {
+      setBulkMsg({ ok: false, text: 'Maximum 200 flux à la fois.' });
+      return;
+    }
+    setBulkBusy(true);
+    const { data, error: err } = await getSupabase()
+      .from('sources_rss')
+      .upsert(
+        ok.map((l) => ({
+          name: l.name,
+          feed_url: l.feed_url,
+          kind: bulk.kind,
+          scope: bulk.scope,
+          fetch_interval_minutes: bulk.interval,
+          territory_ids: bulk.territory ? [bulk.territory] : [],
+        })),
+        { onConflict: 'feed_url', ignoreDuplicates: true },
+      )
+      .select('id');
+    setBulkBusy(false);
+    if (err) {
+      setBulkMsg({ ok: false, text: 'Import impossible : vérifiez les champs et réessayez.' });
+      return;
+    }
+    const added = data?.length ?? 0;
+    setBulkMsg({
+      ok: true,
+      text: `${added} source${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}, ${ok.length - added} déjà présente${ok.length - added > 1 ? 's' : ''}${rejected.length ? `, ${rejected.length} ligne${rejected.length > 1 ? 's' : ''} ignorée${rejected.length > 1 ? 's' : ''} (adresse https invalide)` : ''}.`,
+    });
+    setBulk((b) => ({ ...b, text: '' }));
+    void load();
   };
 
   const toggle = async (s: SourceRss) => {
@@ -129,6 +233,10 @@ export function SourcesAdmin() {
               </select>
             </div>
             <div>
+              <label htmlFor="s-terr" className="mb-1 block text-sm text-cyber-muted">Territoire de la source (facultatif)</label>
+              <TerritorySelect id="s-terr" value={form.territory} onChange={(v) => set('territory', v)} options={territories} />
+            </div>
+            <div>
               <label htmlFor="s-int" className="mb-1 block text-sm text-cyber-muted">Intervalle de collecte (minutes, 15 à 1440)</label>
               <input id="s-int" type="number" min={15} max={1440} value={form.fetch_interval_minutes} onChange={(e) => set('fetch_interval_minutes', Number(e.target.value))} className={`${inputCls} font-mono`} />
             </div>
@@ -148,6 +256,54 @@ export function SourcesAdmin() {
           </form>
         </CyberCard>
         {msg && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'text-sm text-cyber-lime' : 'text-sm text-cyber-magenta'}>{msg.text}</p>}
+      </section>
+
+      <section aria-labelledby="h-bulk" className="space-y-3">
+        <h2 id="h-bulk" className="font-mono text-xl font-bold">Importer plusieurs flux d’un coup</h2>
+        <CyberCard tone="lime">
+          <form onSubmit={(e) => void importBulk(e)} className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="b-text" className="mb-1 block text-sm text-cyber-muted">
+                Un flux par ligne : <code className="font-mono">https://…</code> ou <code className="font-mono">Nom | https://…</code> (les lignes commençant par # sont ignorées)
+              </label>
+              <textarea
+                id="b-text"
+                rows={7}
+                value={bulk.text}
+                onChange={(e) => setBulk((b) => ({ ...b, text: e.target.value }))}
+                placeholder={'La Dépêche | https://www.ladepeche.fr/rss.xml\nhttps://www.midilibre.fr/rss.xml'}
+                className={`${inputCls} h-auto py-2 font-mono text-xs`}
+              />
+            </div>
+            <div>
+              <label htmlFor="b-kind" className="mb-1 block text-sm text-cyber-muted">Type (pour toutes les lignes)</label>
+              <select id="b-kind" value={bulk.kind} onChange={(e) => setBulk((b) => ({ ...b, kind: e.target.value }))} className={inputCls}>
+                {KINDS.map((k) => <option key={k}>{k}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="b-scope" className="mb-1 block text-sm text-cyber-muted">Portée</label>
+              <select id="b-scope" value={bulk.scope} onChange={(e) => setBulk((b) => ({ ...b, scope: e.target.value }))} className={inputCls}>
+                {SCOPES.map((k) => <option key={k}>{k}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="b-terr" className="mb-1 block text-sm text-cyber-muted">Territoire (zone, région ou département)</label>
+              <TerritorySelect id="b-terr" value={bulk.territory} onChange={(v) => setBulk((b) => ({ ...b, territory: v }))} options={territories} />
+            </div>
+            <div>
+              <label htmlFor="b-int" className="mb-1 block text-sm text-cyber-muted">Intervalle (minutes, 15 à 1440)</label>
+              <input id="b-int" type="number" min={15} max={1440} value={bulk.interval} onChange={(e) => setBulk((b) => ({ ...b, interval: Math.min(1440, Math.max(15, Number(e.target.value) || 60)) }))} className={`${inputCls} font-mono`} />
+            </div>
+            <div className="sm:col-span-2">
+              <NeonButton type="submit" tone="lime" disabled={bulkBusy}>{bulkBusy ? 'Import…' : 'Importer'}</NeonButton>
+            </div>
+          </form>
+        </CyberCard>
+        {bulkMsg && <p role={bulkMsg.ok ? 'status' : 'alert'} className={bulkMsg.ok ? 'text-sm text-cyber-lime' : 'text-sm text-cyber-magenta'}>{bulkMsg.text}</p>}
+        <p className="text-sm text-cyber-muted">
+          Les articles sont rattachés au territoire de leur source, et aussi aux régions et départements cités dans leur titre : vous filtrez ensuite par zone, région ou département dans la recherche et la page Presse.
+        </p>
       </section>
 
       <section aria-labelledby="h-src" className="space-y-3">
@@ -199,5 +355,23 @@ function FetchStatus({ state }: { state?: FetchState }) {
     <p className="text-sm text-cyber-muted">
       {state.last_success_at ? `Dernière relève réussie : ${formatDate(state.last_success_at)}` : 'Pas encore relevée.'}
     </p>
+  );
+}
+
+function TerritorySelect({ id, value, onChange, options }: { id: string; value: string; onChange: (v: string) => void; options: TerritoryChoice[] }) {
+  const group = (type: TerritoryChoice['type'], label: string) => (
+    <optgroup label={label}>
+      {options.filter((o) => o.type === type).map((o) => (
+        <option key={o.id} value={o.id}>{o.name}</option>
+      ))}
+    </optgroup>
+  );
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+      <option value="">Aucun (national)</option>
+      {group('zds', 'Zones de défense et de sécurité')}
+      {group('reg', 'Régions')}
+      {group('dep', 'Départements')}
+    </select>
   );
 }

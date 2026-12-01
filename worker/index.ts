@@ -3,6 +3,7 @@
 // n'est appelé que pour /api/* (voir assets.run_worker_first dans wrangler.jsonc).
 
 import { runDatagouvJob } from './datagouv.ts';
+import { handleDatagouvLive } from './datagouv-live.ts';
 import { runFeedJob } from './feeds.ts';
 import { handleHome, refreshHome } from './home.ts';
 import { hasServiceKey, rpc } from './supabase.ts';
@@ -54,6 +55,7 @@ export default {
       return new Response('Méthode non autorisée', { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
     if (url.pathname === '/api/home') return handleHome(env);
+    if (url.pathname.startsWith('/api/datagouv/')) return handleDatagouvLive(request);
     if (url.pathname.startsWith('/api/')) {
       return new Response(JSON.stringify({ error: 'introuvable' }), {
         status: 404,
