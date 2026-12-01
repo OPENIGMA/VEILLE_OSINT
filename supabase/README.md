@@ -89,3 +89,9 @@ Sur le plan gratuit, le processeur est partagé : compter 2 à 3 fois plus.
 (routage articles / menaces, étiquetage thèmes et territoires), `ingest_datagouv`, `home_snapshot`.
 Tests : `tests/06_ingestion.test.sql`. Sources de départ : `seed/sources_starter.sql` (adresses à vérifier au premier passage).
 Voir `worker/README.md` pour le Worker qui les appelle.
+
+### Sources de presse locale (seed)
+
+`supabase/seed/sources_presse_locale.sql` : 53 flux de presse régionale/locale (métropole + Outre-mer : EBRA, Centre France,
+Sud Ouest, Ouest-France, France 3 régions, la 1ère…), chacun rattaché à sa région ou son département, relevés toutes les 2 h.
+Déjà appliqué sur le projet distant. Adresses non vérifiées : les flux en erreur apparaissent dans l'admin « Sources ».
