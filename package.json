@@ -11,10 +11,12 @@
     "build": "next build",
     "start": "npx serve out",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
-    "test:worker": "node --test worker/test/*.test.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json && tsc --noEmit -p supabase/functions/tsconfig.json",
+    "test:worker": "node --test worker/test/*.test.ts supabase/functions/send-alerts/*.test.ts",
     "test:sql": "bash supabase/tests/run.sh",
-    "worker:dry-run": "wrangler deploy --dry-run --outdir .wrangler-dry"
+    "worker:dry-run": "wrangler deploy --dry-run --outdir .wrangler-dry",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test": "npm run test:unit && npm run test:worker && npm run test:sql"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -25,6 +27,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "framer-motion": "^11.3.0",
+    "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.400.0",
     "next": "^14.2.15",

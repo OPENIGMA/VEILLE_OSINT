@@ -7,9 +7,9 @@ Schéma PostgreSQL de veille-osint : tables, recherche plein texte, sécurité (
 
 | Dossier | Rôle |
 |---|---|
-| `migrations/` | 7 fichiers numérotés, à appliquer dans l'ordre |
+| `migrations/` | 10 fichiers numérotés, à appliquer dans l'ordre |
 | `seed/` | Chargement des EPCI et communes depuis l'API officielle geo.api.gouv.fr |
-| `tests/` | 340 vérifications automatiques (structure, recherche, sécurité, ingestion, chargement géo) |
+| `tests/` | 480 vérifications automatiques (structure, recherche, sécurité, ingestion, chargement géo) |
 
 ### Migrations
 
@@ -95,3 +95,16 @@ Voir `worker/README.md` pour le Worker qui les appelle.
 `supabase/seed/sources_presse_locale.sql` : 53 flux de presse régionale/locale (métropole + Outre-mer : EBRA, Centre France,
 Sud Ouest, Ouest-France, France 3 régions, la 1ère…), chacun rattaché à sa région ou son département, relevés toutes les 2 h.
 Déjà appliqué sur le projet distant. Adresses non vérifiées : les flux en erreur apparaissent dans l'admin « Sources ».
+
+## Migrations 9 et 10 — carte, statistiques, alertes (étape 6)
+
+- `20261201100000_map_stats_alerts.sql` : centroïdes (lat/lon) des régions et départements ; `map_overview(p_days, p_themes)` (volumes par
+  territoire pour la carte), `stats_overview(p_days)` (page Statistiques), colonnes de bail et d'erreur sur `alerts`, `claim_due_alerts`
+  et `report_alert_results` (réservées à `service_role`).
+- `20261201110000_alerts_resume_cursor.sql` : réactiver une alerte en pause remet son curseur à « maintenant » (pas d'arriéré).
+- Tests : `tests/07_map_stats_alerts.test.sql`. Total : 480 vérifications.
+- Fonction Edge : `supabase/functions/send-alerts/` (déployée, `verify_jwt = false` car elle s'authentifie elle-même via `claim_due_alerts`).
+  Secrets : `RESEND_API_KEY`, `ALERT_FROM`, `SITE_URL` (optionnel). Voir `worker/README.md`, section « Alertes e-mail ».
+- Fond de carte : CARTO « Dark Matter » (données © OpenStreetMap contributors, © CARTO). Attribution affichée sur la carte ; usage gratuit
+  réservé au non commercial. Les tuiles sont autorisées dans la CSP (`public/_headers`), qui n'ouvre aucun autre domaine externe.
+- Exports CSV (séparateur `;`, BOM, protection contre l'injection de formules) et PDF (jsPDF : caractères hors Windows-1252 remplacés par `?`).

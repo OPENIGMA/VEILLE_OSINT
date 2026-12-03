@@ -100,6 +100,8 @@ export interface AlertRow {
   frequency: 'immediate' | 'quotidienne' | 'hebdomadaire';
   is_active: boolean;
   last_sent_at: string | null;
+  last_checked_at: string | null;
+  last_error: string | null;
   created_at: string;
 }
 

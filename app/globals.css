@@ -86,3 +86,35 @@
     box-shadow: 0 0 20px rgba(0, 240, 255, var(--glow-opacity));
   }
 }
+
+/* ---------- Carte (Leaflet, fond CartoDB Dark Matter) ---------- */
+.map-bubble-wrap { background: transparent; border: 0; }
+.map-bubble {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9999px; border: 2px solid rgb(var(--b, 0 240 255));
+  background: rgb(var(--b, 0 240 255) / 0.22); color: #fff;
+  font: 700 12px/1 'JetBrains Mono Variable', monospace;
+  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  box-shadow: 0 0 14px rgb(var(--b, 0 240 255) / 0.55);
+  transition: transform 0.15s ease;
+}
+.map-bubble-cyan { --b: 0 240 255; }
+.map-bubble-magenta { --b: 255 0 229; }
+.map-bubble-lime { --b: 57 255 20; }
+.leaflet-marker-icon:hover .map-bubble, .leaflet-marker-icon:focus-visible .map-bubble { transform: scale(1.12); }
+.leaflet-marker-icon:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 9999px; }
+.leaflet-container:focus-visible { outline: 3px solid #00f0ff; outline-offset: 2px; }
+.leaflet-container { font-family: inherit; background: #0a0e1a; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0f1420; color: #e6edf3; border: 1px solid rgb(0 240 255 / 0.5); }
+.leaflet-popup-content { margin: 12px 14px; font-size: 14px; line-height: 1.5; }
+.leaflet-popup-content a { color: #00f0ff; text-decoration: underline; }
+.leaflet-container a.leaflet-popup-close-button { color: #e6edf3; }
+.map-popup-list { margin: 6px 0 8px; padding: 0; list-style: none; }
+.leaflet-bar a, .leaflet-bar a:hover { background-color: #0f1420; color: #00f0ff; border-color: rgb(0 240 255 / 0.4); }
+.leaflet-bar a:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.leaflet-container .leaflet-control-attribution { background: rgb(10 14 26 / 0.9) !important; color: #c3cdd9 !important; }
+.leaflet-container .leaflet-control-attribution a { color: #00f0ff !important; }
+@media (prefers-reduced-motion: reduce) {
+  .map-bubble { transition: none; }
+  .leaflet-fade-anim .leaflet-popup, .leaflet-zoom-anim .leaflet-zoom-animated { transition: none !important; }
+}

@@ -2,7 +2,9 @@
 
 Plateforme web OSINT économique et territoriale : presse locale et spécialisée, jeux de données ouverts (data.gouv.fr), veille cyber et ingérences. Focus initial Occitanie, PACA, Corse, schéma de données national + Outre-mer.
 
-> État : **ÉTAPE 0** — structure Next.js minimale pour valider le build Cloudflare Pages.
+> État : **ÉTAPE 6** construite (carte, statistiques, alertes e-mail, exports) — en attente de validation. Détails : `supabase/README.md` (base) et `worker/README.md` (collecte, alertes).
+>
+> Note sécurité : `npm audit` signale des avis sur Next 14 ; ils visent le serveur Next.js, **non utilisé** ici (export statique servi par Cloudflare). Next 14 étant imposé, aucune montée de version n'a été faite.
 
 ## Stack (100 % free tier)
 

@@ -72,9 +72,16 @@ export function AlertsView() {
         </p>
       </header>
 
-      <CyberCard tone="amber" role="note" className="text-sm">
-        <strong className="font-mono text-cyber-amber">Bientôt :</strong> vous pouvez déjà créer et gérer vos alertes ;
-        l’envoi des e-mails sera activé à l’étape 6.
+      <CyberCard role="note" className="space-y-1 text-sm">
+        <p>
+          Les alertes sont contrôlées <strong>toutes les heures</strong>. Quand de nouveaux résultats apparaissent, vous recevez <strong>un e-mail
+          récapitulatif</strong> (20 résultats au plus) à l’adresse de votre compte, qui doit être confirmée.
+        </p>
+        <p className="text-cyber-muted">
+          Fréquence : « immédiate » = dans l’heure qui suit l’arrivée des contenus ; « quotidienne » = au plus un e-mail par jour ;
+          « hebdomadaire » = au plus un par semaine. Rien n’est envoyé s’il n’y a rien de nouveau. Une alerte remise en marche repart
+          de ce jour : elle ne vous renvoie pas l’arriéré.
+        </p>
       </CyberCard>
 
       <section aria-labelledby="h-new" className="space-y-3">
@@ -130,6 +137,17 @@ export function AlertsView() {
                   <p className="font-mono text-xs text-cyber-muted">
                     Recherche : {a.search?.name ?? '—'}{a.search?.query ? ` (« ${a.search.query} »)` : ''}
                   </p>
+                  <p className="font-mono text-xs text-cyber-muted">
+                    Dernier e-mail : {a.last_sent_at ? formatDate(a.last_sent_at) : 'aucun pour l’instant'}
+                    {a.last_checked_at ? ` · dernier contrôle : ${formatDate(a.last_checked_at)}` : ''}
+                  </p>
+                  {a.last_error && (
+                    <p role="status" className="text-xs text-cyber-amber">
+                      {a.last_error === 'recherche invalide'
+                        ? 'La recherche enregistrée n’est plus valide : supprimez cette alerte et recréez-la à partir d’une recherche enregistrée.'
+                        : `Dernier envoi non abouti (${a.last_error}) : nouvel essai automatique dans l’heure.`}
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-end gap-2">
                     <div>
                       <label htmlFor={`f-${a.id}`} className="mb-1 block text-xs text-cyber-muted">Fréquence</label>

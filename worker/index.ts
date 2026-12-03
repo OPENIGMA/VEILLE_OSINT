@@ -2,6 +2,7 @@
 // Le site statique (dossier out/) est servi directement par Cloudflare ; ce Worker
 // n'est appelé que pour /api/* (voir assets.run_worker_first dans wrangler.jsonc).
 
+import { triggerAlerts } from './alerts.ts';
 import { runDatagouvJob } from './datagouv.ts';
 import { handleDatagouvLive } from './datagouv-live.ts';
 import { runFeedJob } from './feeds.ts';
@@ -14,6 +15,7 @@ export const CRON_FEEDS = '*/2 * * * *';
 export const CRON_DATAGOUV = '*/5 * * * *';
 export const CRON_HOME = '*/10 * * * *';
 export const CRON_PURGE = '30 3 * * 1';
+export const CRON_ALERTS = '15 * * * *';
 
 async function purge(env: Env): Promise<unknown> {
   // Par lots, jusqu'à épuisement (5 tours maximum par exécution)
@@ -40,6 +42,7 @@ export async function runScheduled(cron: string, env: Env): Promise<void> {
     }
     if (cron === CRON_FEEDS) console.log('rss', JSON.stringify(await runFeedJob(env)));
     else if (cron === CRON_DATAGOUV) console.log('datagouv', JSON.stringify(await runDatagouvJob(env)));
+    else if (cron === CRON_ALERTS) console.log('alertes', JSON.stringify(await triggerAlerts(env)));
     else if (cron === CRON_PURGE) console.log('purge', JSON.stringify(await purge(env)));
     else console.warn('cron inconnu :', cron);
   } catch (e) {

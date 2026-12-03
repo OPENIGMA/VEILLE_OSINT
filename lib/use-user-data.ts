@@ -75,7 +75,7 @@ export function useAlerts() {
   return useRows<AlertWithSearch>(() =>
     getSupabase()
       .from('alerts')
-      .select('id,search_id,name,frequency,is_active,last_sent_at,created_at,search:searches(name,query)')
+      .select('id,search_id,name,frequency,is_active,last_sent_at,last_checked_at,last_error,created_at,search:searches(name,query)')
       .order('created_at', { ascending: false })
       .limit(50),
   );

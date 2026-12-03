@@ -9,6 +9,7 @@ import { CyberCard } from '@/components/ui/cyber-card';
 import { NeonButton } from '@/components/ui/neon-button';
 import { TerminalLoader } from '@/components/ui/terminal-loader';
 import { Chip, Tag } from '@/components/chip';
+import { ExportMenu, type ExportData } from '@/components/export-menu';
 import { SearchBar } from '@/components/search-bar';
 import { SearchFilters, inputCls, type FilterSection } from '@/components/search-filters';
 import { ResultCard, detailHref, formatDate } from '@/components/result-card';
@@ -25,6 +26,8 @@ import {
   type UiState,
 } from '@/lib/search-url';
 import type { ContentKind, SearchHit } from '@/lib/types';
+
+const EXPORT_MAX = 200;
 
 export type WorkspaceVariant = 'search' | 'press' | 'data' | 'threats';
 
@@ -120,6 +123,37 @@ export function SearchWorkspace({ variant, hideHeader = false }: { variant: Work
         setStatus('error');
       });
   }, [urlKey, retry, cfg.fixedKinds]);
+
+  // Export CSV/PDF : jusqu'à 200 résultats de la recherche en cours (4 appels de 50), pas seulement la page affichée
+  const getExport = useCallback(async (): Promise<ExportData> => {
+    const state = parseQuery(new URLSearchParams(urlKey));
+    const all: SearchHit[] = [];
+    for (let offset = 0; offset < EXPORT_MAX; offset += 50) {
+      const rows = await searchContent({ ...toSearchParams(state, cfg.fixedKinds), limit: 50, offset });
+      all.push(...rows);
+      if (rows.length < 50) break;
+    }
+    const kindLabel = (k: ContentKind) => (k === 'threat' ? 'Menace' : k === 'dataset' ? 'Données' : 'Presse');
+    const origin = window.location.origin;
+    return {
+      title: `${cfg.title}${state.q?.trim() ? ` ${state.q.trim()}` : ''}`,
+      subtitle: `${all.length}${all.length >= EXPORT_MAX ? ' premiers' : ''} résultat${all.length > 1 ? 's' : ''}${state.q?.trim() ? ` · requête : « ${state.q.trim()} »` : ''}`,
+      headers: ['Type', 'Titre', 'Source', 'Date', 'Thèmes', 'Lien'],
+      weights: [1.2, 6, 2.4, 1.6, 2.6, 6],
+      linkColumn: 5,
+      rows: all.map((h) => {
+        const internal = detailHref(h);
+        return [
+          kindLabel(h.kind),
+          h.title,
+          h.source_name ?? '',
+          h.published_at ? h.published_at.slice(0, 10) : '',
+          (h.themes ?? []).map((t) => themeMap.get(t)?.label ?? t).join(', '),
+          internal ? origin + internal : h.url,
+        ];
+      }),
+    };
+  }, [urlKey, cfg.fixedKinds, cfg.title, themeMap]);
 
   // Historique personnel : une ligne par recherche distincte (connecté uniquement)
   useEffect(() => {
@@ -282,6 +316,10 @@ export function SearchWorkspace({ variant, hideHeader = false }: { variant: Work
               </div>
             </div>
 
+            {status === 'done' && hits.length > 0 && (
+              <ExportMenu getData={getExport} label="Exporter (200 premiers résultats)" />
+            )}
+
             {user && activeCount && (
               <div className="space-y-2">
                 {!saving ? (
@@ -357,7 +395,7 @@ export function SearchWorkspace({ variant, hideHeader = false }: { variant: Work
             )}
 
             {status === 'done' && hits.length > 0 && view === 'table' && (
-              <div className="overflow-x-auto rounded-lg border border-cyber-cyan/30">
+              <div className="relative overflow-x-auto rounded-lg border border-cyber-cyan/30">
                 <table className="w-full min-w-[34rem] text-left text-sm">
                   <caption className="sr-only">Résultats de la recherche</caption>
                   <thead className="bg-cyber-card font-mono text-xs uppercase tracking-wider text-cyber-cyan">

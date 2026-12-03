@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BarChart3,
   BellRing,
   Database,
   Info,
@@ -38,6 +39,7 @@ interface NavItem {
 const PUBLIC_NAV: NavItem[] = [
   { href: '/search/', label: 'Recherche', icon: Search },
   { href: '/map/', label: 'Carte', icon: MapIcon },
+  { href: '/stats/', label: 'Statistiques', icon: BarChart3 },
   { href: '/press/', label: 'Presse', icon: Newspaper },
   { href: '/data/', label: 'Données', icon: Database },
   { href: '/threats/', label: 'Menaces & ingérences', icon: ShieldAlert, tone: 'magenta' },

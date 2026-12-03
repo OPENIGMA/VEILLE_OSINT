@@ -1,12 +1,13 @@
-# Worker de collecte (ÉTAPE 5)
+# Worker de collecte et d'alertes (ÉTAPES 5 et 6)
 
-Un seul Worker Cloudflare (plan gratuit) fait deux choses :
+Un seul Worker Cloudflare (plan gratuit) fait trois choses : collecter, déclencher les alertes e-mail, servir l'API :
 
 | Déclencheur | Fréquence (UTC) | Rôle |
 |---|---|---|
 | Cron `*/2 * * * *` | toutes les 2 min | relève 2 flux RSS/Atom dus (`claim_due_sources` → téléchargement → `ingest_feed_items` → `report_fetch_results`) |
 | Cron `*/5 * * * *` | toutes les 5 min | data.gouv.fr : 1 tâche (région, département ou requête), 3 pages au plus |
 | Cron `*/10 * * * *` | toutes les 10 min | recalcule l'instantané d'accueil et le met en cache (KV) |
+| Cron `15 * * * *` | chaque heure à :15 | alertes e-mail : appelle la fonction Edge `send-alerts` (Supabase) avec la clé service ; c'est elle qui interroge la base et envoie via Resend |
 | Cron `30 3 * * 1` | lundi 03:30 | purge (`purge_old_content`, rétention 12 mois articles / 24 mois menaces) |
 | HTTP `GET /api/home` | à la demande | compteurs + dernières alertes, servis depuis KV (repli : Supabase) |
 | HTTP `GET /api/datagouv/search` | à la demande | recherche en direct dans TOUT le catalogue data.gouv.fr (rien n'est copié en base) |
@@ -24,7 +25,7 @@ Le site statique (`out/`) est servi directement par Cloudflare : seul `/api/*` r
 | Sous-requêtes / exécution | 50 | ≈ 10 (RSS), ≈ 8 (data.gouv.fr) ; le code plafonne à 10 flux |
 | Requêtes HTTP / jour | 100 000 | seul `/api/home` (mis en cache 60 s côté navigateur et Cloudflare) |
 | KV | 1 000 écritures, 100 000 lectures / jour | écritures uniquement si du nouveau (≈ 150 à 400 / jour) |
-| Crons | 5 | 4 |
+| Crons | 5 | 5 (le maximum : plus aucun cron disponible) |
 
 Le temps processeur réel chez Cloudflare ne se mesure qu'en production : en cas de message
 « Exceeded CPU » dans les journaux, mettre `INGEST_SOURCES_PER_RUN` à `1` (variable dans `wrangler.jsonc`).
@@ -86,8 +87,24 @@ from ingest_state where key = 'datagouv';
 ## Tests
 
 ```bash
-npm run test:worker   # 32 tests : analyseur, garde-fous, jobs, HTTP, cron
-npm run test:sql      # base : 400 vérifications (schéma, RLS, ingestion, purge)
-npm run typecheck     # site + Worker
+npm run test:worker   # 45 tests : Worker (analyseur, jobs, HTTP, crons, alertes) + fonction send-alerts
+npm run test:unit     # 6 tests : exports CSV / PDF
+npm run test:sql      # base : 480 vérifications (schéma, RLS, ingestion, purge, carte, stats, alertes)
+npm run typecheck     # site + Worker + fonction Edge
 npm run worker:dry-run
 ```
+
+## Alertes e-mail (ÉTAPE 6)
+
+Chaîne : cron Worker (:15) → fonction Edge `send-alerts` → Resend → `report_alert_results`.
+
+- Le Worker envoie `SUPABASE_SERVICE_ROLE_KEY` à la fonction. Celle-ci n'a aucun secret d'authentification propre : elle appelle
+  `claim_due_alerts` avec la clé reçue, et seul `service_role` peut exécuter cette fonction SQL (sinon : 401).
+- Secrets à poser **côté Supabase** (Edge Functions → Secrets) : `RESEND_API_KEY`, `ALERT_FROM` (expéditeur sur un domaine vérifié chez Resend),
+  `SITE_URL` (optionnel). Sans `RESEND_API_KEY`, la fonction vérifie l'accès, répond « skipped » et **aucune alerte n'avance** : rien n'est perdu.
+- Le curseur `last_checked_at` n'avance qu'après un envoi réussi (ou s'il n'y a rien de nouveau). Échec : nouvel essai ~50 min plus tard,
+  message court dans `last_error` (visible sur la page Alertes, jamais l'adresse ni la clé).
+- Seules les adresses **confirmées** reçoivent des alertes. L'adresse est lue dans `auth.users` au moment de l'envoi, jamais copiée ni journalisée.
+- Limite connue : le curseur utilise l'heure de la transaction de réservation ; un contenu validé en base *pendant* cette transaction
+  pourrait, très rarement, être manqué par une alerte (jamais envoyé deux fois).
+- Plafond du plan gratuit Resend : 100 e-mails/jour (3 000/mois). Sans domaine vérifié, `onboarding@resend.dev` ne livre qu'au propriétaire du compte Resend.
