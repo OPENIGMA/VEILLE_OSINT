@@ -15,13 +15,14 @@ const TIMEOUT_MS = 8000;
 const MAX_BODY_CHARS = 600_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX = 100;
-const SORTS = new Set(['-last_modified', '-created', '-reuses', '-followers', '-views']);
+// « -last_modified » n'est pas un tri valide chez data.gouv.fr (HTTP 400) : on l'accepte encore en entrée (anciens liens) et on le convertit
+const SORTS = new Set(['-last_update', '-created', '-reuses', '-followers', '-views']);
 
 // Masques de champs (X-Fields) : réponses beaucoup plus petites ; sans effet si le serveur les ignore
 const SEARCH_MASK =
-  'data{id,slug,title,description_short,description,organization{name},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,resources{format}},next_page,page,page_size,total';
+  'data{id,slug,title,description_short,description,organization{name},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,last_update,resources{format}},next_page,page,page_size,total';
 const DETAIL_MASK =
-  'id,slug,title,description_short,description,organization{name,page},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,resources{id,title,format,url,latest,filesize,mime,description,last_modified,type}';
+  'id,slug,title,description_short,description,organization{name,page},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,last_update,resources{id,title,format,url,latest,filesize,mime,description,last_modified,type}';
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -206,7 +207,8 @@ export async function handleDatagouvLive(request: Request, fetchImpl: FetchLike 
       const fmt = p.get('format');
       if (fmt && /^[a-z0-9.+-]{1,20}$/i.test(fmt)) params.set('format', fmt.toLowerCase());
       const sort = p.get('sort');
-      if (sort && SORTS.has(sort)) params.set('sort', sort);
+      const wanted = sort === '-last_modified' ? '-last_update' : sort;
+      if (wanted && SORTS.has(wanted)) params.set('sort', wanted);
       const body = (await upstreamMasked(`${API_BASE}/datasets/?${params}`, SEARCH_MASK, fetchImpl)) as {
         data?: Raw[];
         next_page?: string | null;

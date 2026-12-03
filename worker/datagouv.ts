@@ -4,7 +4,7 @@
 // une liste de « tâches » — régions et départements du périmètre, plus quelques
 // requêtes thématiques. Chaque tâche garde un curseur dans ingest_state :
 //  * première passe (« rattrapage ») : on remonte les pages, quelques-unes par exécution ;
-//  * ensuite : on ne relit que les jeux modifiés depuis la dernière passe (tri -last_modified).
+//  * ensuite : on ne relit que les jeux modifiés depuis la dernière passe (tri -last_update ; « last_modified » n'est PAS un tri valide chez data.gouv.fr).
 
 import { cleanText } from './rss.ts';
 import { getState, rpc, setState } from './supabase.ts';
@@ -62,9 +62,15 @@ export interface DatagouvState {
 
 // Masque de champs (X-Fields) : réduit fortement la taille des réponses
 const X_FIELDS =
-  'data{id,slug,title,description,organization{name},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,resources{format}},next_page,total';
+  'data{id,slug,title,description,organization{name},owner{first_name,last_name},tags,license,frequency,page,created_at,last_modified,last_update,resources{format}},next_page,total';
 
 type Raw = Record<string, unknown>;
+
+/** Date de dernière mise à jour du jeu (données ou fiche) : le champ sur lequel porte le tri -last_update */
+export function updatedAt(d: Raw): string | null {
+  const lu = typeof d.last_update === 'string' && d.last_update.trim() ? d.last_update.trim().slice(0, 40) : null;
+  return lu ?? (typeof d.last_modified === 'string' && d.last_modified.trim() ? d.last_modified.trim().slice(0, 40) : null);
+}
 
 function str(v: unknown, max = 300): string | null {
   return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
@@ -109,7 +115,7 @@ export function mapDataset(d: Raw, territory: string | null): Record<string, unk
     frequency: str(d.frequency, 50),
     url,
     created_at_source: str(d.created_at, 40),
-    published_at: str(d.last_modified, 40),
+    published_at: updatedAt(d),
     resources_count: resources.length,
     territory_ids: territory ? [territory] : [],
   };
@@ -168,7 +174,7 @@ export async function runDatagouvJob(env: Env, fetchImpl: typeof fetch = fetch):
   try {
     while (summary.pages < PAGES_PER_RUN && !finished && requests < PAGES_PER_RUN + 1) {
       requests++;
-      const url = `${API_BASE}/datasets/?${task.param}&sort=-last_modified&page_size=${job.page_size}&page=${page}`;
+      const url = `${API_BASE}/datasets/?${task.param}&sort=-last_update&page_size=${job.page_size}&page=${page}`;
       const headers: Record<string, string> = { Accept: 'application/json', 'User-Agent': 'veille-osint/1.0' };
       if (!state.no_mask) headers['X-Fields'] = X_FIELDS;
       const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(10000) });
@@ -194,7 +200,7 @@ export async function runDatagouvJob(env: Env, fetchImpl: typeof fetch = fetch):
 
       const fresh: Record<string, unknown>[] = [];
       for (const d of rows) {
-        const lm = str(d.last_modified, 40);
+        const lm = updatedAt(d); // même champ que le tri, sinon l'arrêt anticipé serait faux
         if (job.since && lm && Date.parse(lm) <= Date.parse(job.since)) {
           finished = true; // tri décroissant : tout le reste est déjà connu
           break;

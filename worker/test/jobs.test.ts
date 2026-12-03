@@ -208,6 +208,7 @@ test('mapDataset : champs de l\'API → ligne SQL, tolérant aux variantes', () 
   assert.equal(m.resources_count, 4);
   assert.deepEqual(m.territory_ids, ['dep-31']);
   assert.equal(m.published_at, '2026-11-01T00:00:00');
+  assert.equal(mapDataset({ id: 'u', title: 'T', page: 'https://www.data.gouv.fr/datasets/u/', last_modified: '2026-07-01T00:00:00', last_update: '2026-12-02T22:56:58' }, null)!.published_at, '2026-12-02T22:56:58', 'last_update prime sur last_modified');
   const v = mapDataset({ id: 'x', slug: 's', title: 'T', owner: { first_name: 'Jeanne', last_name: 'Dupont' }, license: { id: 'lov2' }, description_short: 'Court' }, null)!;
   assert.equal(v.producer, 'Jeanne Dupont');
   assert.equal(v.license, 'lov2');
@@ -234,7 +235,7 @@ test('pickTask : jamais traitée > rattrapage en cours > plus ancienne (si > 60 
 });
 
 function dgPage(ids: Array<[string, string]>, next: string | null) {
-  return json({ data: ids.map(([id, lm]) => ({ id, slug: id, title: 'Jeu ' + id, page: `https://www.data.gouv.fr/datasets/${id}/`, last_modified: lm, resources: [] })), next_page: next });
+  return json({ data: ids.map(([id, lm]) => ({ id, slug: id, title: 'Jeu ' + id, page: `https://www.data.gouv.fr/datasets/${id}/`, last_update: lm, last_modified: '2020-01-01T00:00:00', resources: [] })), next_page: next });
 }
 
 test('runDatagouvJob : rattrapage page par page puis incrémental', async () => {
@@ -252,7 +253,8 @@ test('runDatagouvJob : rattrapage page par page puis incrémental', async () => 
     }
     if (url.includes('/rpc/ingest_datagouv')) return json(JSON.parse(String(init?.body)).p_items.length);
     if (url.startsWith('https://www.data.gouv.fr/api/1/datasets/')) {
-      assert.match(url, /sort=-last_modified/);
+      assert.match(url, /sort=-last_update(&|$)/);
+      assert.doesNotMatch(url, /last_modified/);
       assert.ok((init?.headers as Record<string, string>)['X-Fields']);
       return pages[new URL(url).searchParams.get('page')!]();
     }

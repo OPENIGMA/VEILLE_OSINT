@@ -29,7 +29,7 @@ export function DatagouvLiveSearch() {
   const sp = useSearchParams();
   const q = (sp.get('lq') ?? '').slice(0, 200);
   const f = FORMATS.includes(sp.get('lf') ?? '') ? (sp.get('lf') as string) : '';
-  const s = sp.get('ls') === '-last_modified' ? '-last_modified' : '';
+  const s = ['-last_update', '-last_modified'].includes(sp.get('ls') ?? '') ? '-last_update' : '';
   const page = Math.max(1, parseInt(sp.get('lp') ?? '1', 10) || 1);
 
   const [draft, setDraft] = useState(q);
@@ -44,7 +44,7 @@ export function DatagouvLiveSearch() {
     setError(null);
     setResult(null);
     // Sans mot-clé : les jeux de données modifiés le plus récemment
-    liveSearch({ q, page, format: f, sort: s || (q ? '' : '-last_modified') }, ctl.signal)
+    liveSearch({ q, page, format: f, sort: s || (q ? '' : '-last_update') }, ctl.signal)
       .then(setResult)
       .catch((e: unknown) => {
         if (e instanceof DOMException && e.name === 'AbortError') return;
@@ -98,7 +98,7 @@ export function DatagouvLiveSearch() {
               className="h-9 rounded-md border border-cyber-cyan/40 bg-cyber-card px-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyber-cyan"
             >
               <option value="">Pertinence</option>
-              <option value="-last_modified">Plus récents</option>
+              <option value="-last_update">Plus récents</option>
             </select>
           </label>
         </div>

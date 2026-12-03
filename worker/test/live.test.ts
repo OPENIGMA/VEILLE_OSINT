@@ -53,7 +53,7 @@ test('search : paramètres validés, masque X-Fields, réponse normalisée, mise
   const u = new URL(calls[0].url);
   assert.equal(u.searchParams.get('q'), 'équipements sportifs');
   assert.equal(u.searchParams.get('format'), 'csv');
-  assert.equal(u.searchParams.get('sort'), '-last_modified');
+  assert.equal(u.searchParams.get('sort'), '-last_update', "ancien tri '-last_modified' converti (sinon HTTP 400 chez data.gouv.fr)");
   assert.equal(u.searchParams.get('page_size'), '20');
   assert.ok(calls[0].headers['X-Fields']);
   assert.match(r.headers.get('cache-control')!, /max-age=300/);
