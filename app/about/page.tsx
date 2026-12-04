@@ -53,7 +53,8 @@ export default function AboutPage() {
 
       <Section title="Mentions légales">
         <p>
-          <strong>Éditeur du site :</strong> <span className="text-cyber-amber">[à compléter : nom ou raison sociale, contact]</span>
+          <strong>Éditeur du site :</strong> 0P3N!GM@ · <strong>Contact :</strong>{' '}
+          <a className="underline hover:text-cyber-cyan" href="mailto:openigma@proton.me">openigma@proton.me</a>
         </p>
         <p>
           <strong>Hébergement :</strong> Cloudflare, Inc. (site) · Supabase, Inc. (base de données, région UE).
