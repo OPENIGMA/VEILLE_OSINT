@@ -19,5 +19,7 @@ insert into public.sources_rss (name, feed_url, site_url, kind, scope, territory
   ('Nice-Matin',                   'https://www.nicematin.com/rss',               'https://www.nicematin.com/',    'presse', 'regionale', '{reg-93}', '{}', 30),
   ('La Provence',                  'https://www.laprovence.com/rss',              'https://www.laprovence.com/',   'presse', 'regionale', '{reg-93}', '{}', 30),
   ('Corse-Matin',                  'https://www.corsematin.com/rss',              'https://www.corsematin.com/',   'presse', 'regionale', '{reg-94}', '{}', 30),
-  ('Vie-publique.fr',              'https://www.vie-publique.fr/rss',             'https://www.vie-publique.fr/',  'officiel', 'nationale', '{}', '{}', 120)
+  ('Vie-publique.fr — Actualités', 'https://www.vie-publique.fr/actualites-feeds.xml', 'https://www.vie-publique.fr/',  'officiel', 'nationale', '{}', '{}', 120),
+  ('Vie-publique.fr — Lois',       'https://www.vie-publique.fr/lois-feeds.xml',        'https://www.vie-publique.fr/',  'officiel', 'nationale', '{}', '{}', 240),
+  ('Vie-publique.fr — Rapports',   'https://www.vie-publique.fr/rapports-feeds.xml',    'https://www.vie-publique.fr/',  'officiel', 'nationale', '{}', '{}', 240)
 on conflict (feed_url) do nothing;

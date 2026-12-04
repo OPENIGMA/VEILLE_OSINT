@@ -51,9 +51,9 @@ insert into public.sources_rss (name, feed_url, site_url, kind, scope, territory
   ('France 3 — Bourgogne-Franche-Comté', 'https://france3-regions.francetvinfo.fr/bourgogne-franche-comte/rss', 'https://france3-regions.francetvinfo.fr/bourgogne-franche-comte/', 'presse', 'regionale', '{reg-27}', '{}', 120),
   ('France 3 — Centre-Val de Loire', 'https://france3-regions.francetvinfo.fr/centre-val-de-loire/rss', 'https://france3-regions.francetvinfo.fr/centre-val-de-loire/', 'presse', 'regionale', '{reg-24}', '{}', 120),
   ('France 3 — Paris Île-de-France', 'https://france3-regions.francetvinfo.fr/paris-ile-de-france/rss', 'https://france3-regions.francetvinfo.fr/paris-ile-de-france/', 'presse', 'regionale', '{reg-11}', '{}', 120),
-  ('La Réunion la 1ère', 'https://la1ere.francetvinfo.fr/reunion/rss', 'https://la1ere.francetvinfo.fr/reunion/', 'presse', 'regionale', '{reg-04}', '{}', 120),
-  ('Martinique la 1ère', 'https://la1ere.francetvinfo.fr/martinique/rss', 'https://la1ere.francetvinfo.fr/martinique/', 'presse', 'regionale', '{reg-02}', '{}', 120),
-  ('Guadeloupe la 1ère', 'https://la1ere.francetvinfo.fr/guadeloupe/rss', 'https://la1ere.francetvinfo.fr/guadeloupe/', 'presse', 'regionale', '{reg-01}', '{}', 120),
-  ('Guyane la 1ère', 'https://la1ere.francetvinfo.fr/guyane/rss', 'https://la1ere.francetvinfo.fr/guyane/', 'presse', 'regionale', '{reg-03}', '{}', 120),
-  ('Mayotte la 1ère', 'https://la1ere.francetvinfo.fr/mayotte/rss', 'https://la1ere.francetvinfo.fr/mayotte/', 'presse', 'regionale', '{reg-06}', '{}', 120)
+  ('La Réunion la 1ère', 'https://la1ere.franceinfo.fr/reunion/rss', 'https://la1ere.franceinfo.fr/reunion/', 'presse', 'regionale', '{reg-04}', '{}', 120),
+  ('Martinique la 1ère', 'https://la1ere.franceinfo.fr/martinique/rss', 'https://la1ere.franceinfo.fr/martinique/', 'presse', 'regionale', '{reg-02}', '{}', 120),
+  ('Guadeloupe la 1ère', 'https://la1ere.franceinfo.fr/guadeloupe/rss', 'https://la1ere.franceinfo.fr/guadeloupe/', 'presse', 'regionale', '{reg-01}', '{}', 120),
+  ('Guyane la 1ère', 'https://la1ere.franceinfo.fr/guyane/rss', 'https://la1ere.franceinfo.fr/guyane/', 'presse', 'regionale', '{reg-03}', '{}', 120),
+  ('Mayotte la 1ère', 'https://la1ere.franceinfo.fr/mayotte/rss', 'https://la1ere.franceinfo.fr/mayotte/', 'presse', 'regionale', '{reg-06}', '{}', 120)
 on conflict (feed_url) do nothing;
