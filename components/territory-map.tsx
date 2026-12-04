@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Map as LeafletMap, LayerGroup } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { CARTO_KEY, basemap } from '@/lib/map-config';
 import { METRIC_LABEL, metricValue, searchHref, type MapRow, type Metric } from '@/lib/overview';
 
 export interface MapViewport {
@@ -12,14 +13,12 @@ export interface MapViewport {
   id: number;
 }
 
-const TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const BASE = basemap(CARTO_KEY);
 
 const TONE: Record<Metric, string> = { all: 'cyan', articles: 'cyan', threats: 'magenta', datasets: 'lime' };
 
 /**
- * Carte à bulles : fond CartoDB Dark Matter, une bulle par territoire, taille
+ * Carte à bulles : fond OpenStreetMap assombri (ou CARTO Dark Matter si une clé est configurée), une bulle par territoire, taille
  * proportionnelle au volume. Chaque bulle est atteignable au clavier (Tab, Entrée).
  * Leaflet n'est chargé qu'à l'affichage (import dynamique, inutilisable côté serveur).
  */
@@ -50,7 +49,7 @@ export function TerritoryMap({ rows, metric, viewport }: { rows: MapRow[]; metri
           worldCopyJump: true,
         });
         L.control.zoom({ zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' }).addTo(map);
-        L.tileLayer(TILES, { subdomains: 'abcd', maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+        L.tileLayer(BASE.url, { maxZoom: BASE.maxZoom, attribution: BASE.attribution }).addTo(map);
         layerRef.current = L.layerGroup().addTo(map);
         mapRef.current = map;
         setReady(true);
@@ -137,11 +136,13 @@ export function TerritoryMap({ rows, metric, viewport }: { rows: MapRow[]; metri
     );
   }
   return (
-    <div
-      ref={host}
-      role="region"
-      aria-label="Carte interactive de France : une bulle par territoire. Le même contenu est disponible dans le tableau sous la carte."
-      className="h-[26rem] w-full overflow-hidden rounded-lg border border-cyber-cyan/30 bg-cyber-bg sm:h-[34rem]"
-    />
+    <>
+      <div
+        ref={host}
+        role="region"
+        aria-label="Carte interactive de France : une bulle par territoire. Le même contenu est disponible dans le tableau sous la carte."
+        className={`h-[26rem] w-full overflow-hidden rounded-lg border border-cyber-cyan/30 bg-cyber-bg sm:h-[34rem] ${BASE.darken ? 'map-osm-dark' : ''}`}
+      />
+    </>
   );
 }

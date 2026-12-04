@@ -112,6 +112,7 @@
 .map-popup-list { margin: 6px 0 8px; padding: 0; list-style: none; }
 .leaflet-bar a, .leaflet-bar a:hover { background-color: #0f1420; color: #00f0ff; border-color: rgb(0 240 255 / 0.4); }
 .leaflet-bar a:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.map-osm-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95) saturate(0.55); }
 .leaflet-container .leaflet-control-attribution { background: rgb(10 14 26 / 0.9) !important; color: #c3cdd9 !important; }
 .leaflet-container .leaflet-control-attribution a { color: #00f0ff !important; }
 @media (prefers-reduced-motion: reduce) {

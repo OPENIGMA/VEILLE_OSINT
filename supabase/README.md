@@ -105,6 +105,10 @@ Déjà appliqué sur le projet distant. Adresses non vérifiées : les flux en e
 - Tests : `tests/07_map_stats_alerts.test.sql`. Total : 480 vérifications.
 - Fonction Edge : `supabase/functions/send-alerts/` (déployée, `verify_jwt = false` car elle s'authentifie elle-même via `claim_due_alerts`).
   Secrets : `RESEND_API_KEY`, `ALERT_FROM`, `SITE_URL` (optionnel). Voir `worker/README.md`, section « Alertes e-mail ».
-- Fond de carte : CARTO « Dark Matter » (données © OpenStreetMap contributors, © CARTO). Attribution affichée sur la carte ; usage gratuit
-  réservé au non commercial. Les tuiles sont autorisées dans la CSP (`public/_headers`), qui n'ouvre aucun autre domaine externe.
+- Fond de carte : **OpenStreetMap** par défaut (sans clé), assombri par un filtre CSS (`.map-osm-dark`). Crédit « © OpenStreetMap contributors » affiché sur la carte.
+  Politique d'usage OSM : pas de pré-téléchargement, Referer conservé ; service « au mieux », accès pouvant être bloqué sans préavis en cas d'usage excessif.
+  **Option CARTO Dark Matter** : depuis le 25 sept. 2026 CARTO exige une clé pour ses tuiles raster (filigrane « API KEY REQUIRED » sinon). Clé gratuite en usage
+  non commercial (5 M de tuiles/mois), sans compte : https://www.carto.com/basemaps/apikey/ . À coller dans `CARTO_KEY_PUBLIC` (`lib/map-config.ts`) ; clé publique par
+  nature, à restreindre à l'adresse du site dans le tableau de bord CARTO. Sans clé valide, le site utilise OSM (aucune requête CARTO non authentifiée).
+  La CSP (`public/_headers`) autorise `tile.openstreetmap.org` et `basemaps.cartocdn.com`.
 - Exports CSV (séparateur `;`, BOM, protection contre l'injection de formules) et PDF (jsPDF : caractères hors Windows-1252 remplacés par `?`).
