@@ -9,7 +9,7 @@ import { NEON, NeonChart, neonLegend, neonScales, neonTooltip, withAlpha } from 
 import { StatCounter } from '@/components/stat-counter';
 import { inputCls } from '@/components/search-filters';
 import { friendlyError } from '@/lib/api';
-import { PERIODS, SEVERITY_LABEL, fetchStats, type StatsOverview } from '@/lib/overview';
+import { PERIODS, RETENTION_NOTE, SEVERITY_LABEL, fetchStats, type StatsOverview } from '@/lib/overview';
 
 const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const SEV_COLOR: Record<string, string> = { info: NEON.cyan, modere: NEON.amber, eleve: '#FF7A00', critique: NEON.magenta };
@@ -114,6 +114,7 @@ export function StatsView() {
       <header className="space-y-1">
         <h1 className="font-mono text-3xl font-bold text-cyber-cyan">Statistiques</h1>
         <p className="max-w-3xl text-cyber-muted">Activité de la veille sur la période choisie. Chaque graphique a son tableau de valeurs.</p>
+        <p className="max-w-3xl text-sm text-cyber-muted">{RETENTION_NOTE}</p>
       </header>
 
       <div className="flex flex-wrap items-end justify-between gap-4">

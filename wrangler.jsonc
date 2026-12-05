@@ -23,7 +23,7 @@
       "*/5 * * * *",    // jeux de données data.gouv.fr
       "*/10 * * * *",   // instantané de la page d'accueil
       "15 * * * *",     // alertes e-mail (Edge Function send-alerts), chaque heure à :15
-      "30 3 * * 1"      // purge hebdomadaire (lundi 03:30 UTC)
+      "30 3 * * *"      // purge quotidienne (03:30 UTC) : articles gardés 15 jours
     ]
   },
 

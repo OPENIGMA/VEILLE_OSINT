@@ -8,7 +8,7 @@ import { ExportMenu, type ExportData } from '@/components/export-menu';
 import { TerritoryMap, type MapViewport } from '@/components/territory-map';
 import { inputCls } from '@/components/search-filters';
 import { friendlyError } from '@/lib/api';
-import { METRIC_LABEL, PERIODS, fetchMapOverview, metricValue, searchHref, type MapRow, type Metric } from '@/lib/overview';
+import { METRIC_LABEL, PERIODS, RETENTION_NOTE, fetchMapOverview, metricValue, searchHref, type MapRow, type Metric } from '@/lib/overview';
 import { useThemes } from '@/lib/use-reference';
 
 const VIEWS: Array<{ label: string; center: [number, number]; zoom: number }> = [
@@ -84,6 +84,7 @@ export function MapView() {
           Volume de contenus (presse, menaces, jeux de données) rattachés à chaque région ou département. Cliquez sur une bulle pour
           ouvrir la recherche correspondante.
         </p>
+        <p className="max-w-3xl text-sm text-cyber-muted">{RETENTION_NOTE}</p>
       </header>
 
       <CyberCard className="space-y-4">

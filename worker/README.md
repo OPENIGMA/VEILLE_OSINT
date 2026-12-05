@@ -8,7 +8,7 @@ Un seul Worker Cloudflare (plan gratuit) fait trois choses : collecter, déclenc
 | Cron `*/5 * * * *` | toutes les 5 min | data.gouv.fr : 1 tâche (région, département ou requête), 3 pages au plus |
 | Cron `*/10 * * * *` | toutes les 10 min | recalcule l'instantané d'accueil et le met en cache (KV) |
 | Cron `15 * * * *` | chaque heure à :15 | alertes e-mail : appelle la fonction Edge `send-alerts` (Supabase) avec la clé service ; c'est elle qui interroge la base et envoie via Resend |
-| Cron `30 3 * * 1` | lundi 03:30 | purge (`purge_old_content`, rétention 12 mois articles / 24 mois menaces) |
+| Cron `30 3 * * *` | chaque jour 03:30 UTC | purge (`purge_old_content`) : articles gardés **15 jours**, menaces 24 mois, favoris jamais purgés |
 | HTTP `GET /api/home` | à la demande | compteurs + dernières alertes, servis depuis KV (repli : Supabase) |
 | HTTP `GET /api/datagouv/search` | à la demande | recherche en direct dans TOUT le catalogue data.gouv.fr (rien n'est copié en base) |
 | HTTP `GET /api/datagouv/dataset?id=` | à la demande | fiche d'un jeu de données + liste de ses fichiers |

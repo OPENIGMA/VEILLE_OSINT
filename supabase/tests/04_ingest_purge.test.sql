@@ -111,15 +111,17 @@ select test.assert((select cve_ids from public.threats where url = 'https://t.fr
 select test.assert((select actors from public.threats where url = 'https://t.fr/1') = array['apt28','exemple'], 'acteurs normalisés et dédoublonnés');
 
 -- ============================================================ F. purge de rétention
--- Jeu d'essai : articles de 2024 (dont 1 en favori), récents, menaces anciennes et récentes
+-- Jeu d'essai : articles de plus de 15 jours (dont 1 en favori), un de 14 jours, menaces anciennes et récentes
+-- Table vidée : les sections précédentes y ont mis des articles aux dates fixes (anciens au regard de 15 jours)
+delete from public.articles_rss;
 insert into auth.users (id, email) values ('aaaaaaaa-0000-0000-0000-000000000009', 'purge@example.org');
 select test.as_service();
-select public.ingest_articles($j$[
-  {"url":"https://purge.fr/vieux1","title":"Vieil article 1","published_at":"2024-01-01T00:00:00Z"},
-  {"url":"https://purge.fr/vieux2","title":"Vieil article 2","published_at":"2024-02-01T00:00:00Z"},
-  {"url":"https://purge.fr/vieux-favori","title":"Vieil article en favori","published_at":"2024-03-01T00:00:00Z"},
-  {"url":"https://purge.fr/recent","title":"Article récent","published_at":"2026-10-01T00:00:00Z"}
-]$j$::jsonb);
+select public.ingest_articles(jsonb_build_array(
+  jsonb_build_object('url','https://purge.fr/vieux1','title','Vieil article 1','published_at', now() - interval '40 days'),
+  jsonb_build_object('url','https://purge.fr/vieux2','title','Vieil article 2 (16 jours : juste au-delà)','published_at', now() - interval '16 days'),
+  jsonb_build_object('url','https://purge.fr/vieux-favori','title','Vieil article en favori','published_at', now() - interval '30 days'),
+  jsonb_build_object('url','https://purge.fr/recent','title','Article récent (14 jours : juste en deçà)','published_at', now() - interval '14 days')
+));
 select public.ingest_threats($j$[
   {"kind":"cyberattaque","title":"Menace 2023","url":"https://purge.fr/t-2023","published_at":"2023-01-01T00:00:00Z"},
   {"kind":"cyberattaque","title":"Menace 2023 favorite","url":"https://purge.fr/t-2023-fav","published_at":"2023-02-01T00:00:00Z"},
@@ -138,8 +140,8 @@ insert into public.searches (user_id, query, is_saved, created_at) values
   ('aaaaaaaa-0000-0000-0000-000000000009', 'historique récent', false, now() - interval '10 days');
 
 select test.as_service();
-select test.expect_error($$select public.purge_old_content(0, 24, 100)$$, 'durée de rétention invalide refusée');
-select test.expect_error($$select public.purge_old_content(12, 24, 0)$$, 'taille de lot invalide refusée');
+select test.expect_error($$select public.purge_old_content(0, 24, 100)$$, 'durée de rétention invalide refusée (0 jour)');
+select test.expect_error($$select public.purge_old_content(15, 24, 0)$$, 'taille de lot invalide refusée');
 
 do $$
 declare
@@ -148,26 +150,26 @@ declare
   v_third  jsonb;
 begin
   -- Lot de 1 : au plus une ligne par table (2 vieux articles supprimables, 1 menace, l'historique est hors lot)
-  v_first := public.purge_old_content(12, 24, 1);
+  v_first := public.purge_old_content(15, 24, 1);
   perform test.assert(v_first = '{"articles":1,"threats":1,"search_history":1}'::jsonb,
     'lot de 1 : un article, une menace, l''ancien historique — obtenu ' || v_first::text);
 
   -- Second passage : le dernier vieil article ; plus de menace ni d'historique à purger
-  v_second := public.purge_old_content(12, 24, 5000);
+  v_second := public.purge_old_content(15, 24, 5000);
   perform test.assert(v_second = '{"articles":1,"threats":0,"search_history":0}'::jsonb,
     'second passage : le dernier vieil article seulement — obtenu ' || v_second::text);
 
   -- Troisième passage : tout est purgé, le favori est protégé
-  v_third := public.purge_old_content(12, 24, 5000);
+  v_third := public.purge_old_content(15, 24, 5000);
   perform test.assert(v_third = '{"articles":0,"threats":0,"search_history":0}'::jsonb,
     'troisième passage : plus rien à purger (idempotent) — obtenu ' || v_third::text);
 end;
 $$;
 select test.as_owner();
 
-select test.assert(not exists (select 1 from public.articles_rss where url in ('https://purge.fr/vieux1', 'https://purge.fr/vieux2')), 'articles de plus de 12 mois purgés');
+select test.assert(not exists (select 1 from public.articles_rss where url in ('https://purge.fr/vieux1', 'https://purge.fr/vieux2')), 'articles de plus de 15 jours purgés (40 j et 16 j)');
 select test.assert(exists (select 1 from public.articles_rss where url = 'https://purge.fr/vieux-favori'), 'article en favori conservé malgré son âge');
-select test.assert(exists (select 1 from public.articles_rss where url = 'https://purge.fr/recent'), 'article récent conservé');
+select test.assert(exists (select 1 from public.articles_rss where url = 'https://purge.fr/recent'), 'article de 14 jours conservé');
 select test.assert(not exists (select 1 from public.threats where url = 'https://purge.fr/t-2023'), 'menace de plus de 24 mois purgée');
 select test.assert(exists (select 1 from public.threats where url = 'https://purge.fr/t-2023-fav'), 'menace en favori conservée');
 select test.assert(exists (select 1 from public.threats where url = 'https://purge.fr/t-2025'), 'menace de moins de 24 mois conservée');
@@ -182,7 +184,7 @@ select test.as_owner();
 insert into public.threats (kind, title, url, article_id)
   select 'autre', 'Menace liée', 'https://purge.fr/t-liee', id from public.articles_rss where url = 'https://purge.fr/lie';
 select test.as_service();
-select public.purge_old_content(12, 24, 5000);
+select public.purge_old_content(15, 24, 5000);
 select test.as_owner();
 select test.assert(exists (select 1 from public.threats where url = 'https://purge.fr/t-liee' and article_id is null),
   'menace conservée, lien vers l''article purgé mis à null');

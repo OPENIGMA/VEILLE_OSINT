@@ -25,8 +25,13 @@ export function metricValue(r: MapRow, m: Metric): number {
   return m === 'all' ? r.articles + r.threats + r.datasets : r[m];
 }
 
+/** Les articles de presse ne sont conservés que 15 jours (limite du plan gratuit) ; menaces : 24 mois ; jeux de données : sans limite */
+export const RETENTION_NOTE =
+  'Les articles de presse ne sont conservés que 15 jours : sur une période plus longue, seuls les jeux de données et les menaces (24 mois) augmentent.';
+
 export const PERIODS = [
   { days: 7, label: '7 jours' },
+  { days: 15, label: '15 jours' },
   { days: 30, label: '30 jours' },
   { days: 90, label: '90 jours' },
   { days: 365, label: '12 mois' },

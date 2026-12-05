@@ -382,6 +382,6 @@ test('cron : sans secret, la collecte est ignorée (aucun appel réseau) ; une p
 test('le cron de purge enchaîne les lots jusqu\'à épuisement', async () => {
   let n = 0;
   handler = () => json(n++ < 2 ? { articles: 5000, threats: 0, search_history: 0 } : { articles: 0, threats: 0, search_history: 0 });
-  await runScheduled('30 3 * * 1', { ...ENV_BASE, SUPABASE_SERVICE_ROLE_KEY: 'k' });
+  await runScheduled('30 3 * * *', { ...ENV_BASE, SUPABASE_SERVICE_ROLE_KEY: 'k' });
   assert.equal(calls.length, 3);
 });

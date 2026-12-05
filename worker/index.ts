@@ -14,14 +14,14 @@ import type { Env, ExecutionContextLike, ScheduledEventLike } from './types.ts';
 export const CRON_FEEDS = '*/2 * * * *';
 export const CRON_DATAGOUV = '*/5 * * * *';
 export const CRON_HOME = '*/10 * * * *';
-export const CRON_PURGE = '30 3 * * 1';
+export const CRON_PURGE = '30 3 * * *';
 export const CRON_ALERTS = '15 * * * *';
 
 async function purge(env: Env): Promise<unknown> {
   // Par lots, jusqu'à épuisement (5 tours maximum par exécution)
   const total = { articles: 0, threats: 0, search_history: 0 };
   for (let i = 0; i < 5; i++) {
-    const r = await rpc<typeof total>(env, 'purge_old_content', { p_articles_months: 12, p_threats_months: 24, p_batch: 5000 });
+    const r = await rpc<typeof total>(env, 'purge_old_content', { p_articles_days: 15, p_threats_months: 24, p_batch: 5000 });
     total.articles += r.articles;
     total.threats += r.threats;
     total.search_history += r.search_history;

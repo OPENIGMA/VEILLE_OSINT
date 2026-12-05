@@ -65,7 +65,8 @@ Mesure faite sur 50 000 articles, 20 000 jeux de données et 5 000 menaces synth
 Le plan gratuit offre 500 Mo, dont environ 50 Mo occupés par les schémas internes de Supabase. Pour garder une marge, viser **≈ 300 Mo de contenu** :
 
 - 100 000 articles ≈ 280 Mo → sert de plafond ; à 300 articles par jour, cela représente environ 11 mois.
-- Au-delà de ≈ 300 articles par jour, raccourcir la rétention : `select public.purge_old_content(p_articles_months => 6);`. Les favoris ne sont jamais purgés.
+- Rétention : articles **15 jours** (≈ 2 500 articles/jour mesurés le 05/12/2026, ≈ 1,8 Ko chacun → ≈ 70 Mo), menaces 24 mois ; purge quotidienne par le Worker. Migration `20261205100000_purge_days` (paramètre en jours). Modifier : `select public.purge_old_content(p_articles_days => 10);`. Les favoris ne sont jamais purgés.
+- Limites du plan gratuit à surveiller : base 500 Mo ; Cloudflare KV 1 000 écritures/jour. Un article déjà vu n'est pas réinséré tant que la mémoire KV le connaît ; sinon (KV indisponible), un article encore présent dans un flux mais vieux de plus de 15 jours peut être réinséré puis purgé le lendemain (sans gravité).
 - Les chiffres réels varieront avec la longueur des extraits (± 30 %).
 
 ## Latence de recherche (mesurée en local, 75 000 lignes)

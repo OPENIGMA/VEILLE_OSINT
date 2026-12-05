@@ -28,9 +28,9 @@ export default function AboutPage() {
 
       <Section title="Ce qui est stocké">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Presse : titre, court extrait, date, lien vers l’original. Le texte intégral reste chez l’éditeur.</li>
+          <li>Presse : titre, court extrait, date, lien vers l’original. Le texte intégral reste chez l’éditeur. Les articles sont conservés <strong>15 jours</strong> (sauf s’ils sont dans vos favoris).</li>
           <li>Données : métadonnées et lien vers data.gouv.fr, jamais les fichiers eux-mêmes.</li>
-          <li>Menaces : titre, résumé, gravité, lien source.</li>
+          <li>Menaces : titre, résumé, gravité, lien source, conservés 24 mois (sauf favoris).</li>
         </ul>
         <p>Les thématiques et territoires sont rattachés automatiquement ; ils peuvent comporter des erreurs. Vérifiez toujours à la source.</p>
       </Section>
